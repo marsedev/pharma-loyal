@@ -1,0 +1,77 @@
+// This is your Prisma schema file.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Cliente {
+  id          Int      @id @default(autoincrement())
+  codigo      String   @unique // Código único legible, ej: "PL-00001"
+  nombre      String
+  telefono    String   @unique
+  email       String?  @unique
+  fechaNac    DateTime?
+  puntos      Int      @default(0)
+  activo      Boolean  @default(true)
+  creadoEn    DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  transacciones Transaccion[]
+
+  @@map("clientes")
+}
+
+model Transaccion {
+  id          Int               @id @default(autoincrement())
+  clienteId   Int
+  tipo        TipoTransaccion
+  puntos      Int               // positivo = acumula, negativo = canjea
+  monto       Decimal?          @db.Decimal(10, 2) // monto de compra (opcional)
+  descripcion String?
+  referencia  String?           // número de factura u otro ref
+  creadoEn    DateTime          @default(now())
+  creadoPor   String?           // nombre del dependiente que registró
+
+  cliente     Cliente           @relation(fields: [clienteId], references: [id])
+
+  @@map("transacciones")
+}
+
+model Configuracion {
+  id          Int      @id @default(autoincrement())
+  clave       String   @unique
+  valor       String
+  descripcion String?
+
+  @@map("configuracion")
+}
+
+model Usuario {
+  id          Int      @id @default(autoincrement())
+  nombre      String
+  username    String   @unique
+  password    String   // hash bcrypt
+  rol         Rol      @default(DEPENDIENTE)
+  activo      Boolean  @default(true)
+  creadoEn    DateTime @default(now())
+
+  @@map("usuarios")
+}
+
+enum TipoTransaccion {
+  ACUMULACION
+  CANJE
+  AJUSTE
+  VENCIMIENTO
+}
+
+enum Rol {
+  ADMIN
+  DEPENDIENTE
+}
